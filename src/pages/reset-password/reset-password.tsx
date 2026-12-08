@@ -23,7 +23,7 @@ export const ResetPassword = (): React.JSX.Element => {
 
   useEffect(() => {
     if (!localStorage.getItem('resetPassword')) {
-      void navigate('/forgot-password', { replace: true });
+      void navigate('/login', { replace: true });
     }
   }, [navigate]);
 

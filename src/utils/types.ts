@@ -51,3 +51,7 @@ export type TFeedState = {
   isLoading: boolean;
   error: unknown;
 };
+
+export type TLocationState = {
+  from?: { pathname: string };
+};
