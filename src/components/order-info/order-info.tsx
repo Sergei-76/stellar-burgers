@@ -1,23 +1,43 @@
 import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { selectFeeds } from '@services/feedsSlice';
+import { selectIngredients } from '@services/ingredientsSlice';
+import {
+  selectOrderDetails,
+  clearOrderDetails,
+  fetchOrderByNumber,
+} from '@services/orderDetailsSlice';
+import { useSelector, useDispatch } from '@services/store';
+import { selectOrders } from '@services/userSlice';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const { number } = useParams<{ number: string }>();
+  const dispatch = useDispatch();
 
-  const ingredients: TIngredient[] = [];
+  const ingredients: TIngredient[] = useSelector(selectIngredients);
+  const feedOrders = useSelector(selectFeeds).orders;
+  const userOrders = useSelector(selectOrders);
+  const fetchedOrder = useSelector(selectOrderDetails);
 
-  /* Готовим данные для отображения */
+  const orderData =
+    feedOrders.find((o) => o.number === Number(number)) ??
+    userOrders.find((o) => o.number === Number(number)) ??
+    fetchedOrder;
+
+  useEffect(() => {
+    if (!orderData && number) {
+      void dispatch(fetchOrderByNumber(Number(number)));
+    }
+  }, [orderData, number, dispatch]);
+
+  useEffect(() => {
+    void dispatch(clearOrderDetails());
+  }, [number, dispatch]);
+
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
 

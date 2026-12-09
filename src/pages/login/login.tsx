@@ -1,17 +1,38 @@
 import { LoginUI } from '@ui-pages';
 import { type SyntheticEvent, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { useDispatch } from '@services/store';
+import { loginUser } from '@services/userSlice';
 
 export const Login = (): React.JSX.Element => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorText, setErrorText] = useState('');
 
   const handleSubmit = (e: SyntheticEvent): void => {
     e.preventDefault();
+
+    const doLogin = async (): Promise<void> => {
+      try {
+        await dispatch(loginUser({ email, password })).unwrap();
+        void navigate('/profile');
+      } catch (err) {
+        setErrorText(
+          err instanceof Error ? err.message : 'Не удалось войти. Попробуйте ещё раз'
+        );
+      }
+    };
+
+    void doLogin();
   };
 
   return (
     <LoginUI
-      errorText=""
+      errorText={errorText}
       email={email}
       setEmail={setEmail}
       password={password}
