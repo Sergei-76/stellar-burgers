@@ -34,6 +34,7 @@ export const DefaultFeedInfo: Story = {
       totalToday: 2,
       isLoading: false,
       error: null,
+      connected: true,
     },
     readyOrders: [123, 124, 125],
     pendingOrders: [126, 127],

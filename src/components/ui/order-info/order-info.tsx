@@ -11,9 +11,15 @@ import styles from './order-info.module.css';
 
 export const OrderInfoUI = memo(function OrderInfoUI({
   orderInfo,
+  showNumber = true,
 }: OrderInfoUIProps): React.JSX.Element {
   return (
     <div className={styles.wrap}>
+      {showNumber && (
+        <h2 className={`text text_type_main-medium  pb-3 pt-10 ${styles.header}`}>
+          {`#${orderInfo.number}`}
+        </h2>
+      )}
       <h3 className={`text text_type_main-medium  pb-3 pt-10 ${styles.header}`}>
         {orderInfo.name}
       </h3>

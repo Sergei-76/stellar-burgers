@@ -1,5 +1,5 @@
 import { getFeedsApi } from '@api';
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createAction, createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import type { RootState } from './store';
 import type { PayloadAction } from '@reduxjs/toolkit';
@@ -13,6 +13,9 @@ export const initialState: TFeedState = {
   totalToday: 0,
   isLoading: false,
   error: null,
+  connected: false,
+  lastWsMessageAt: null,
+  fetchStartedAt: null,
 };
 
 export const feedsSlice = createSlice({
@@ -24,14 +27,18 @@ export const feedsSlice = createSlice({
       state.total = action.payload.total;
       state.totalToday = action.payload.totalToday;
       state.error = null;
+      state.lastWsMessageAt = Date.now();
     },
     wsError: (state, action: PayloadAction<string>) => {
-      state.error = action.payload;
+      state.error = { message: action.payload };
+      state.connected = false;
+    },
+    wsOpen: (state) => {
+      state.connected = true;
+      state.error = null;
     },
     wsClose: (state) => {
-      state.orders = [];
-      state.total = 0;
-      state.totalToday = 0;
+      state.connected = false;
     },
   },
   extraReducers: (builder) => {
@@ -39,12 +46,20 @@ export const feedsSlice = createSlice({
       .addCase(fetchFeeds.pending, (state) => {
         state.isLoading = true;
         state.error = null;
+        state.fetchStartedAt = Date.now();
       })
       .addCase(fetchFeeds.fulfilled, (state, action) => {
-        state.orders = action.payload.orders;
-        state.total = action.payload.total;
-        state.totalToday = action.payload.totalToday;
         state.isLoading = false;
+        const wsIsNewer =
+          state.lastWsMessageAt !== null &&
+          (state.fetchStartedAt === null ||
+            state.lastWsMessageAt > state.fetchStartedAt);
+
+        if (!wsIsNewer) {
+          state.orders = action.payload.orders;
+          state.total = action.payload.total;
+          state.totalToday = action.payload.totalToday;
+        }
       })
       .addCase(fetchFeeds.rejected, (state, action) => {
         state.isLoading = false;
@@ -53,7 +68,9 @@ export const feedsSlice = createSlice({
   },
 });
 
-export const { wsMessage, wsError, wsClose } = feedsSlice.actions;
+export const { wsMessage, wsError, wsOpen, wsClose } = feedsSlice.actions;
+export const wsFeedConnect = createAction('feeds/wsConnect');
+export const wsFeedDisconnect = createAction('feeds/wsDisconnect');
 
 export const selectFeeds = (state: RootState): TFeedState => state.feeds;
 

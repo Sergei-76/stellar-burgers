@@ -16,17 +16,11 @@ import {
   ProfileOrders,
   NotFound404,
 } from '@pages';
-import { Preloader } from '@ui';
 import { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import {
-  fetchIngredients,
-  selectIngredients,
-  selectIsIngredientsLoading,
-  selectIngredientsError,
-} from '@services/ingredientsSlice';
-import { useDispatch, useSelector } from '@services/store';
+import { fetchIngredients } from '@services/ingredientsSlice';
+import { useDispatch } from '@services/store';
 import { checkUserAuth } from '@services/userSlice';
 
 import '../../index.css';
@@ -51,81 +45,59 @@ const App = (): React.JSX.Element => {
   return (
     <div className={styles.app}>
       <AppHeader />
-      <AppContent />
+      <AppRoutes />
     </div>
   );
 };
 
 export default App;
 
-/* Маршруты показываются только когда ингредиенты загружены */
-const AppContent = (): React.JSX.Element => {
-  const ingredients = useSelector(selectIngredients);
-  const isLoading = useSelector(selectIsIngredientsLoading);
-  const error = useSelector(selectIngredientsError);
+type TOrderModalProps = {
+  onClose: () => void;
+};
 
-  if (isLoading) {
-    return <Preloader />;
-  }
+const OrderModal = ({ onClose }: TOrderModalProps): React.JSX.Element => {
+  const { number } = useParams<{ number: string }>();
 
-  if (error) {
-    return (
-      <p className={`${styles.message} text text_type_main-medium`}>
-        Не удалось загрузить ингредиенты
-        {error.message ? `: ${error.message}` : '.'}
-      </p>
-    );
-  }
-
-  if (!ingredients.length) {
-    return (
-      <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
-    );
-  }
-  return <AppRoutes />;
+  return (
+    <Modal title={`#${number}`} onClose={onClose}>
+      <OrderInfo />
+    </Modal>
+  );
 };
 
 const AppRoutes = (): React.JSX.Element => {
   const location = useLocation();
+  const navigate = useNavigate();
   const background = (location.state as TLocationState | null)?.background ?? null;
 
+  const closeModal = (): void => {
+    if (background) {
+      void navigate(
+        {
+          pathname: background.pathname,
+          search: background.search,
+          hash: background.hash,
+        },
+        { replace: true }
+      );
+    }
+  };
   return (
     <>
       <Routes location={background ?? location}>
         <Route path="/" element={<ConstructorPage />} />
         <Route path="/feed" element={<Feed />} />
 
-        <Route
-          path="/feed/:number"
-          element={
-            <>
-              <Feed />
-              <Modal title="Детали заказа" onClose={() => window.history.back()}>
-                <OrderInfo />
-              </Modal>
-            </>
-          }
-        />
-        <Route
-          path="/ingredients/:id"
-          element={
-            <>
-              <ConstructorPage />
-              <Modal title="Детали ингредиента" onClose={() => window.history.back()}>
-                <IngredientDetails />
-              </Modal>
-            </>
-          }
-        />
+        <Route path="/feed/:number" element={<OrderInfo />} />
+        <Route path="/ingredients/:id" element={<IngredientDetails />} />
         <Route
           path="/profile/orders/:number"
           element={
             <ProtectedRoute>
               <>
                 <ProfileOrders />
-                <Modal title="Детали заказа" onClose={() => window.history.back()}>
-                  <OrderInfo />
-                </Modal>
+                <OrderInfo />
               </>
             </ProtectedRoute>
           }
@@ -184,18 +156,11 @@ const AppRoutes = (): React.JSX.Element => {
 
       {background && (
         <Routes>
-          <Route
-            path="/feed/:number"
-            element={
-              <Modal title="Детали заказа" onClose={() => window.history.back()}>
-                <OrderInfo />
-              </Modal>
-            }
-          />
+          <Route path="/feed/:number" element={<OrderModal onClose={closeModal} />} />
           <Route
             path="/ingredients/:id"
             element={
-              <Modal title="Детали ингредиента" onClose={() => window.history.back()}>
+              <Modal title="Детали ингредиента" onClose={closeModal}>
                 <IngredientDetails />
               </Modal>
             }
@@ -204,9 +169,7 @@ const AppRoutes = (): React.JSX.Element => {
             path="/profile/orders/:number"
             element={
               <ProtectedRoute>
-                <Modal title="Детали заказа" onClose={() => window.history.back()}>
-                  <OrderInfo />
-                </Modal>
+                <OrderModal onClose={closeModal} />
               </ProtectedRoute>
             }
           />

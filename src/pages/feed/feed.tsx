@@ -2,45 +2,40 @@ import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
 import { useEffect } from 'react';
 
-import { selectFeeds, fetchFeeds, wsMessage, wsError } from '@services/feedsSlice';
+import {
+  selectFeeds,
+  fetchFeeds,
+  wsFeedConnect,
+  wsFeedDisconnect,
+} from '@services/feedsSlice';
 import { useDispatch, useSelector } from '@services/store';
-
-import type { TOrdersData } from '@utils-types';
 
 export const Feed = (): React.JSX.Element => {
   const dispatch = useDispatch();
-  const { orders } = useSelector(selectFeeds);
+  const { orders, error } = useSelector(selectFeeds);
 
   useEffect(() => {
-    void dispatch(fetchFeeds());
-
-    const ws = new WebSocket('wss://norma.nomorepartiesby.ru/orders/all');
-
-    ws.onmessage = (event: MessageEvent<string>): void => {
-      const data = JSON.parse(event.data) as TOrdersData;
-      dispatch(wsMessage(data));
-    };
-
-    ws.onerror = (): void => {
-      dispatch(wsError('Ошибка соединения с лентой заказов'));
-    };
-
-    ws.onclose = (): void => {
-      dispatch(wsError('Соединение с лентой заказов закрыто'));
-    };
+    void dispatch(wsFeedConnect());
 
     return (): void => {
-      ws.close();
+      dispatch(wsFeedDisconnect());
     };
   }, [dispatch]);
 
   const handleGetFeeds = (): void => {
     void dispatch(fetchFeeds());
   };
-
-  if (!orders.length) {
-    return <Preloader />;
+  if (error) {
+    return (
+      <p className="text text_type_main-default text_color_error">
+        Не удалось загрузить данные. Проверьте соединение и попробуйте позже.
+      </p>
+    );
   }
-
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  if (!orders.length) {
+    // prettier-ignore
+    return(<Preloader />);
+  }
+  // prettier-ignore
+  return (<FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />);
 };

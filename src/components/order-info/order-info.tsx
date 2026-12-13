@@ -1,12 +1,12 @@
 import { Preloader, OrderInfoUI } from '@ui';
 import { useEffect, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 
 import { selectFeeds } from '@services/feedsSlice';
 import { selectIngredients } from '@services/ingredientsSlice';
 import {
   selectOrderDetails,
-  clearOrderDetails,
+  selectOrderDetailsError,
   fetchOrderByNumber,
 } from '@services/orderDetailsSlice';
 import { useSelector, useDispatch } from '@services/store';
@@ -17,26 +17,28 @@ import type { TIngredient } from '@utils-types';
 export const OrderInfo = (): React.JSX.Element => {
   const { number } = useParams<{ number: string }>();
   const dispatch = useDispatch();
-
+  const currentNumber = Number(number);
   const ingredients: TIngredient[] = useSelector(selectIngredients);
   const feedOrders = useSelector(selectFeeds).orders;
   const userOrders = useSelector(selectOrders);
   const fetchedOrder = useSelector(selectOrderDetails);
+  const fetchError = useSelector(selectOrderDetailsError);
+  const location = useLocation();
+
+  const isModal = Boolean(
+    (location.state as { background?: Location } | null)?.background
+  );
 
   const orderData =
-    feedOrders.find((o) => o.number === Number(number)) ??
-    userOrders.find((o) => o.number === Number(number)) ??
-    fetchedOrder;
+    feedOrders.find((o) => o.number === currentNumber) ??
+    userOrders.find((o) => o.number === currentNumber) ??
+    (fetchedOrder?.number === currentNumber ? fetchedOrder : null);
 
   useEffect(() => {
     if (!orderData && number) {
-      void dispatch(fetchOrderByNumber(Number(number)));
+      void dispatch(fetchOrderByNumber(currentNumber));
     }
   }, [orderData, number, dispatch]);
-
-  useEffect(() => {
-    void dispatch(clearOrderDetails());
-  }, [number, dispatch]);
 
   const orderInfo = useMemo(() => {
     if (!orderData || !ingredients.length) return null;
@@ -78,8 +80,14 @@ export const OrderInfo = (): React.JSX.Element => {
   }, [orderData, ingredients]);
 
   if (!orderInfo) {
-    return <Preloader />;
+    return fetchError ? (
+      <p className="text text_type_main-medium pt-10">
+        Заказ не найден или не удалось загрузить данные
+      </p>
+    ) : (
+      <Preloader />
+    );
   }
 
-  return <OrderInfoUI orderInfo={orderInfo} />;
+  return <OrderInfoUI orderInfo={orderInfo} showNumber={!isModal} />;
 };

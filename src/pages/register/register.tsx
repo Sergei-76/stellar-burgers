@@ -1,6 +1,6 @@
 import { RegisterUI } from '@ui-pages';
 import { type SyntheticEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 import { useDispatch } from '@services/store';
 import { registerUser } from '@services/userSlice';
@@ -8,6 +8,7 @@ import { registerUser } from '@services/userSlice';
 export const Register = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +21,8 @@ export const Register = (): React.JSX.Element => {
     const doRegister = async (): Promise<void> => {
       try {
         await dispatch(registerUser({ name: userName, email, password })).unwrap();
-        void navigate('/profile');
+        const from = (location.state as { from?: { pathname: string } })?.from;
+        void navigate(from?.pathname ?? '/', { replace: true });
       } catch (err) {
         setErrorText(
           err instanceof Error

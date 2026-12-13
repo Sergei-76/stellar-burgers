@@ -3,6 +3,8 @@ import { setCookie, getCookie } from './cookie';
 import type { TIngredient, TOrder, TUser } from './types';
 
 const URL = process.env.BURGER_API_URL;
+export const WS_FEED_URL = 'wss://norma.ffapi.ru/orders/all';
+export const WS_USER_URL = 'wss://norma.ffapi.ru/orders';
 
 const checkResponse = <T>(res: Response): Promise<T> =>
   res.ok ? res.json() : res.json().then((err) => Promise.reject(toApiError(err)));

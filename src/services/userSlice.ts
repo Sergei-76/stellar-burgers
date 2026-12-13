@@ -6,14 +6,14 @@ import {
   updateUserApi,
   getOrdersApi,
 } from '@api';
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, createAction } from '@reduxjs/toolkit';
 
 import { setCookie, deleteCookie } from '@utils/cookie';
 
 import type { RootState } from './store';
 import type { TLoginData, TRegisterData } from '@api';
 import type { SerializedError, PayloadAction } from '@reduxjs/toolkit';
-import type { TUser, TOrder } from '@utils-types';
+import type { TUser, TOrder, TOrdersData } from '@utils-types';
 
 export const checkUserAuth = createAsyncThunk('user/checkUserAuth', async () =>
   getUserApi()
@@ -60,6 +60,12 @@ type TUserState = {
   error: SerializedError | null;
   orders: TOrder[];
   ordersRequest: boolean;
+  wsConnected: boolean;
+  lastWsMessageAt: number | null;
+  fetchStartedAt: number | null;
+  sessionId: number;
+  ordersSessionId: number | null;
+  profileSessionId: number | null;
 };
 
 export const initialState: TUserState = {
@@ -68,23 +74,39 @@ export const initialState: TUserState = {
   error: null,
   orders: [],
   ordersRequest: false,
+  wsConnected: false,
+  lastWsMessageAt: null,
+  fetchStartedAt: null,
+  sessionId: 0,
+  ordersSessionId: null,
+  profileSessionId: null,
 };
 
 export const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
-    wsUserOrdersMessage: (state, action: PayloadAction<{ orders: TOrder[] }>) => {
+    wsUserMessage: (state, action: PayloadAction<TOrdersData>) => {
+      if (!state.user) return;
       state.orders = action.payload.orders;
+      state.lastWsMessageAt = Date.now();
+    },
+    wsUserError: (state, action: PayloadAction<string>) => {
+      state.error = { message: action.payload };
+      state.wsConnected = false;
+    },
+    wsUserOpen: (state) => {
+      state.wsConnected = true;
       state.error = null;
     },
-    wsUserOrdersError: (state, action: PayloadAction<string>) => {
-      state.error = { message: action.payload };
+    wsUserClose: (state) => {
+      state.wsConnected = false;
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(checkUserAuth.fulfilled, (state, action) => {
+        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload.user;
       })
@@ -96,6 +118,7 @@ export const userSlice = createSlice({
         state.isAuthChecked = false;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
+        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload;
         state.error = null;
@@ -107,6 +130,7 @@ export const userSlice = createSlice({
         state.error = null;
       })
       .addCase(registerUser.fulfilled, (state, action) => {
+        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload;
         state.error = null;
@@ -118,27 +142,44 @@ export const userSlice = createSlice({
         state.error = null;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
+        if (state.profileSessionId !== state.sessionId) return;
         state.user = action.payload;
       })
       .addCase(updateUser.pending, (state) => {
+        state.profileSessionId = state.sessionId;
         state.error = null;
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.error = action.error;
       })
       .addCase(logoutUser.fulfilled, (state) => {
+        state.sessionId += 1;
         state.user = null;
         state.orders = [];
+        state.ordersSessionId = null;
+        state.profileSessionId = null;
+        state.lastWsMessageAt = null;
+        state.fetchStartedAt = null;
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.error = action.error;
       })
       .addCase(fetchUserOrders.pending, (state) => {
         state.ordersRequest = true;
+        state.ordersSessionId = state.sessionId;
+        state.fetchStartedAt = Date.now();
       })
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
         state.ordersRequest = false;
-        state.orders = action.payload;
+        if (state.ordersSessionId !== state.sessionId) return;
+        const wsIsNewer =
+          state.lastWsMessageAt !== null &&
+          (state.fetchStartedAt === null ||
+            state.lastWsMessageAt > state.fetchStartedAt);
+
+        if (!wsIsNewer) {
+          state.orders = action.payload;
+        }
       })
       .addCase(fetchUserOrders.rejected, (state) => {
         state.ordersRequest = false;
@@ -153,6 +194,8 @@ export const selectUser = (state: RootState): TUser | null => state.user.user;
 
 export const selectOrders = (state: RootState): TOrder[] => state.user.orders;
 
-export const { wsUserOrdersMessage, wsUserOrdersError } = userSlice.actions;
+export const { wsUserMessage, wsUserError, wsUserOpen, wsUserClose } = userSlice.actions;
+export const wsUserConnect = createAction('user/wsConnect');
+export const wsUserDisconnect = createAction('user/wsDisconnect');
 
 export default userSlice.reducer;
