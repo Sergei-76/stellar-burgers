@@ -1,6 +1,7 @@
 import { Preloader, OrderInfoUI } from '@ui';
+import { clsx } from 'clsx';
 import { useEffect, useMemo } from 'react';
-import { useParams, useLocation } from 'react-router-dom';
+import { useParams, useLocation, useMatch } from 'react-router-dom';
 
 import { selectFeeds } from '@services/feedsSlice';
 import { selectIngredients } from '@services/ingredientsSlice';
@@ -29,9 +30,10 @@ export const OrderInfo = (): React.JSX.Element => {
     (location.state as { background?: Location } | null)?.background
   );
 
+  const isProfileOrder = Boolean(useMatch('/profile/orders/:number'));
+  const sourceOrders = isProfileOrder ? userOrders : feedOrders;
   const orderData =
-    feedOrders.find((o) => o.number === currentNumber) ??
-    userOrders.find((o) => o.number === currentNumber) ??
+    sourceOrders.find((order) => order.number === currentNumber) ??
     (fetchedOrder?.number === currentNumber ? fetchedOrder : null);
 
   useEffect(() => {
@@ -81,7 +83,7 @@ export const OrderInfo = (): React.JSX.Element => {
 
   if (!orderInfo) {
     return fetchError ? (
-      <p className="text text_type_main-medium pt-10">
+      <p className={clsx('text text_type_main-medium pt-10')}>
         Заказ не найден или не удалось загрузить данные
       </p>
     ) : (

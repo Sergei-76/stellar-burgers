@@ -1,15 +1,12 @@
-import { orderBurgerApi } from '@api';
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice } from '@reduxjs/toolkit';
 
 import type { RootState } from './store';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { TConstructorIngredient, TConstructorState, TOrder } from '@utils-types';
+import type { TConstructorIngredient, TConstructorState } from '@utils-types';
 
 type TBurgerConstructorState = {
   bun: TConstructorIngredient | null;
   ingredients: TConstructorIngredient[];
-  orderRequest: boolean;
-  orderModalData: TOrder | null;
 };
 
 type TMoveIngredient = { from: number; to: number };
@@ -17,14 +14,7 @@ type TMoveIngredient = { from: number; to: number };
 export const initialState: TBurgerConstructorState = {
   bun: null,
   ingredients: [],
-  orderRequest: false,
-  orderModalData: null,
 };
-
-export const fetchNewOrder = createAsyncThunk(
-  'burgerConstructor/fetchNewOrder',
-  async (ingredients: string[]) => await orderBurgerApi(ingredients)
-);
 
 export const burgerConstructorSlice = createSlice({
   name: 'burgerConstructor',
@@ -51,23 +41,6 @@ export const burgerConstructorSlice = createSlice({
       state.bun = null;
       state.ingredients = [];
     },
-    closeOrderModal: (state) => {
-      state.orderModalData = null;
-    },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchNewOrder.pending, (state) => {
-        state.orderRequest = true;
-      })
-      .addCase(fetchNewOrder.fulfilled, (state, action) => {
-        state.orderRequest = false;
-        state.orderModalData = action.payload.order;
-      })
-      .addCase(fetchNewOrder.rejected, (state) => {
-        state.orderRequest = false;
-        state.orderModalData = null;
-      });
   },
 });
 

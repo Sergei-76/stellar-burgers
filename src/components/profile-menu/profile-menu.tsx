@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useDispatch } from '@services/store';
-import { logoutUser, wsUserDisconnect } from '@services/userSlice';
+import { logoutUser } from '@services/userSlice';
 
 export const ProfileMenu = (): React.JSX.Element => {
   const { pathname } = useLocation();
@@ -15,7 +15,6 @@ export const ProfileMenu = (): React.JSX.Element => {
     const doLogout = async (): Promise<void> => {
       try {
         await dispatch(logoutUser()).unwrap();
-        dispatch(wsUserDisconnect());
         void navigate('/login');
       } catch {
         setLogoutError('Не удалось выйти. Попробуйте ещё раз');

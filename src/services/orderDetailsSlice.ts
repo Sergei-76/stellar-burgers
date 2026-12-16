@@ -22,6 +22,7 @@ type TOrderDetailsState = {
   requestedNumber: number | null;
   isLoading: boolean;
   fetchError: boolean;
+  activeRequestId: string | null;
 };
 
 export const initialState: TOrderDetailsState = {
@@ -29,6 +30,7 @@ export const initialState: TOrderDetailsState = {
   requestedNumber: null,
   isLoading: false,
   fetchError: false,
+  activeRequestId: null,
 };
 
 export const orderDetailsSlice = createSlice({
@@ -38,6 +40,7 @@ export const orderDetailsSlice = createSlice({
     clearOrderDetails: (state) => {
       state.orderData = null;
       state.requestedNumber = null;
+      state.activeRequestId = null;
     },
   },
   extraReducers: (builder) => {
@@ -47,24 +50,22 @@ export const orderDetailsSlice = createSlice({
         state.requestedNumber = action.meta.arg;
         state.isLoading = true;
         state.fetchError = false;
+        state.activeRequestId = action.meta.requestId;
       })
       .addCase(fetchOrderByNumber.fulfilled, (state, action) => {
-        if (action.meta.arg === state.requestedNumber) {
-          state.orderData = action.payload.orders[0] ?? null;
-          state.isLoading = false;
-        }
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.orderData = action.payload.orders[0] ?? null;
+        state.isLoading = false;
       })
       .addCase(fetchOrderByNumber.rejected, (state, action) => {
-        if (action.meta.arg === state.requestedNumber) {
-          state.isLoading = false;
-          state.fetchError = true;
-        }
+        if (state.activeRequestId !== action.meta.requestId) return;
+        state.isLoading = false;
+        state.fetchError = true;
       });
   },
 });
 
 export const { clearOrderDetails } = orderDetailsSlice.actions;
-
 export const selectOrderDetails = (state: RootState): TOrder | null =>
   state.orderDetails.orderData;
 

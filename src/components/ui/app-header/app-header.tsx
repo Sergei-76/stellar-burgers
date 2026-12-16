@@ -13,6 +13,8 @@ import styles from './app-header.module.css';
 
 const linkClass = (active: boolean): string =>
   clsx(styles.link, active && styles.link_active);
+const labelClass = (active: boolean): string =>
+  clsx('text text_type_main-default ml-2', !active && 'text_color_inactive');
 
 export const AppHeaderUI = ({ userName }: TAppHeaderUIProps): React.JSX.Element => {
   const { pathname } = useLocation();
@@ -27,23 +29,11 @@ export const AppHeaderUI = ({ userName }: TAppHeaderUIProps): React.JSX.Element 
         <div className={styles.menu_part_left}>
           <NavLink to="/" className={linkClass(isConstructor)}>
             <BurgerIcon type={isConstructor ? 'primary' : 'secondary'} />
-            <p
-              className={`text text_type_main-default ml-2 mr-10 ${
-                isConstructor ? '' : 'text_color_inactive'
-              }`}
-            >
-              Конструктор
-            </p>
+            <p className={clsx(labelClass(isConstructor), 'mr-10')}>Конструктор</p>
           </NavLink>
           <NavLink to="/feed" className={linkClass(isFeed)}>
             <ListIcon type={isFeed ? 'primary' : 'secondary'} />
-            <p
-              className={`text text_type_main-default ml-2 ${
-                isFeed ? '' : 'text_color_inactive'
-              }`}
-            >
-              Лента заказов
-            </p>
+            <p className={labelClass(isFeed)}>Лента заказов</p>
           </NavLink>
         </div>
         <div className={styles.logo}>
@@ -52,13 +42,7 @@ export const AppHeaderUI = ({ userName }: TAppHeaderUIProps): React.JSX.Element 
         <div className={styles.link_position_last}>
           <NavLink to="/profile" className={linkClass(isProfile)}>
             <ProfileIcon type={isProfile ? 'primary' : 'secondary'} />
-            <p
-              className={`text text_type_main-default ml-2 ${
-                isProfile ? '' : 'text_color_inactive'
-              }`}
-            >
-              {userName ?? 'Личный кабинет'}
-            </p>
+            <p className={labelClass(isProfile)}>{userName ?? 'Личный кабинет'}</p>
           </NavLink>
         </div>
       </nav>

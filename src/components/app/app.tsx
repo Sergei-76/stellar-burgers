@@ -95,10 +95,7 @@ const AppRoutes = (): React.JSX.Element => {
           path="/profile/orders/:number"
           element={
             <ProtectedRoute>
-              <>
-                <ProfileOrders />
-                <OrderInfo />
-              </>
+              <OrderInfo />
             </ProtectedRoute>
           }
         />

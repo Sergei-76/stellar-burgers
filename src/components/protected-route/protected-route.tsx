@@ -5,11 +5,14 @@ import { useSelector } from '@services/store';
 import { selectIsAuthChecked, selectUser } from '@services/userSlice';
 
 import type { ReactElement } from 'react';
+import type { Location } from 'react-router-dom';
 
 type TProtectedRouteProps = {
   onlyUnAuth?: boolean;
   children: ReactElement;
 };
+
+type TAuthLocationState = { from?: Location };
 
 export const ProtectedRoute = ({
   onlyUnAuth,
@@ -28,9 +31,9 @@ export const ProtectedRoute = ({
   }
 
   if (onlyUnAuth && user) {
-    const from =
-      (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/';
-    return <Navigate to={from} replace />;
+    const from = (location.state as TAuthLocationState | null)?.from;
+
+    return <Navigate to={from ?? '/'} replace />;
   }
 
   return children;

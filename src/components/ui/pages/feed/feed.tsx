@@ -1,5 +1,6 @@
 import { OrdersList, FeedInfo } from '@components';
 import { RefreshButton } from '@krgaa/react-developer-burger-ui-components';
+import { Preloader } from '@ui';
 import { memo } from 'react';
 
 import type { FeedUIProps } from './type';
@@ -9,6 +10,8 @@ import styles from './feed.module.css';
 export const FeedUI = memo(function FeedUI({
   orders,
   handleGetFeeds,
+  isLoading,
+  error,
 }: FeedUIProps): React.JSX.Element {
   return (
     <main className={styles.containerMain}>
@@ -18,7 +21,15 @@ export const FeedUI = memo(function FeedUI({
       </div>
       <div className={styles.main}>
         <div className={styles.columnOrders}>
-          <OrdersList orders={orders} />
+          {error ? (
+            <p className="text text_type_main-default text_color_error pt-10">
+              Не удалось загрузить данные. Проверьте соединение и попробуйте позже.
+            </p>
+          ) : isLoading || !orders.length ? (
+            <Preloader />
+          ) : (
+            <OrdersList orders={orders} />
+          )}
         </div>
         <div className={styles.columnInfo}>
           <FeedInfo />

@@ -49,10 +49,7 @@ export type TFeedState = {
   total: number;
   totalToday: number;
   isLoading: boolean;
-  error: unknown;
-  connected: boolean;
-  lastWsMessageAt: number | null;
-  fetchStartedAt: number | null;
+  error: { message: string } | null;
 };
 
 export type TLocationState = {

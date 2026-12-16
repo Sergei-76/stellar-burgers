@@ -1,7 +1,7 @@
 import type { TFeedState } from '@utils-types';
 
 export type FeedInfoUIProps = {
-  feed: Omit<TFeedState, 'lastWsMessageAt' | 'fetchStartedAt'>;
+  feed: TFeedState;
   readyOrders: number[];
   pendingOrders: number[];
 };

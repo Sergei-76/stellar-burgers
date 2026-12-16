@@ -6,14 +6,14 @@ import {
   updateUserApi,
   getOrdersApi,
 } from '@api';
-import { createSlice, createAsyncThunk, createAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { setCookie, deleteCookie } from '@utils/cookie';
 
 import type { RootState } from './store';
 import type { TLoginData, TRegisterData } from '@api';
-import type { SerializedError, PayloadAction } from '@reduxjs/toolkit';
-import type { TUser, TOrder, TOrdersData } from '@utils-types';
+import type { SerializedError } from '@reduxjs/toolkit';
+import type { TUser, TOrder } from '@utils-types';
 
 export const checkUserAuth = createAsyncThunk('user/checkUserAuth', async () =>
   getUserApi()
@@ -60,12 +60,8 @@ type TUserState = {
   error: SerializedError | null;
   orders: TOrder[];
   ordersRequest: boolean;
-  wsConnected: boolean;
-  lastWsMessageAt: number | null;
-  fetchStartedAt: number | null;
-  sessionId: number;
-  ordersSessionId: number | null;
-  profileSessionId: number | null;
+  profileRequestId: string | null;
+  ordersRequestId: string | null;
 };
 
 export const initialState: TUserState = {
@@ -74,39 +70,17 @@ export const initialState: TUserState = {
   error: null,
   orders: [],
   ordersRequest: false,
-  wsConnected: false,
-  lastWsMessageAt: null,
-  fetchStartedAt: null,
-  sessionId: 0,
-  ordersSessionId: null,
-  profileSessionId: null,
+  profileRequestId: null,
+  ordersRequestId: null,
 };
 
 export const userSlice = createSlice({
   name: 'user',
   initialState,
-  reducers: {
-    wsUserMessage: (state, action: PayloadAction<TOrdersData>) => {
-      if (!state.user) return;
-      state.orders = action.payload.orders;
-      state.lastWsMessageAt = Date.now();
-    },
-    wsUserError: (state, action: PayloadAction<string>) => {
-      state.error = { message: action.payload };
-      state.wsConnected = false;
-    },
-    wsUserOpen: (state) => {
-      state.wsConnected = true;
-      state.error = null;
-    },
-    wsUserClose: (state) => {
-      state.wsConnected = false;
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(checkUserAuth.fulfilled, (state, action) => {
-        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload.user;
       })
@@ -118,7 +92,6 @@ export const userSlice = createSlice({
         state.isAuthChecked = false;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
-        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload;
         state.error = null;
@@ -130,7 +103,6 @@ export const userSlice = createSlice({
         state.error = null;
       })
       .addCase(registerUser.fulfilled, (state, action) => {
-        state.sessionId += 1;
         state.isAuthChecked = true;
         state.user = action.payload;
         state.error = null;
@@ -141,47 +113,39 @@ export const userSlice = createSlice({
       .addCase(registerUser.pending, (state) => {
         state.error = null;
       })
-      .addCase(updateUser.fulfilled, (state, action) => {
-        if (state.profileSessionId !== state.sessionId) return;
-        state.user = action.payload;
-      })
-      .addCase(updateUser.pending, (state) => {
-        state.profileSessionId = state.sessionId;
+      .addCase(updateUser.pending, (state, action) => {
+        state.profileRequestId = action.meta.requestId;
         state.error = null;
       })
+      .addCase(updateUser.fulfilled, (state, action) => {
+        if (state.profileRequestId !== action.meta.requestId) return;
+        state.user = action.payload;
+      })
       .addCase(updateUser.rejected, (state, action) => {
+        if (state.profileRequestId !== action.meta.requestId) return;
         state.error = action.error;
       })
       .addCase(logoutUser.fulfilled, (state) => {
-        state.sessionId += 1;
         state.user = null;
         state.orders = [];
-        state.ordersSessionId = null;
-        state.profileSessionId = null;
-        state.lastWsMessageAt = null;
-        state.fetchStartedAt = null;
+        state.ordersRequest = false;
+        state.ordersRequestId = null;
+        state.profileRequestId = null;
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.error = action.error;
       })
-      .addCase(fetchUserOrders.pending, (state) => {
+      .addCase(fetchUserOrders.pending, (state, action) => {
         state.ordersRequest = true;
-        state.ordersSessionId = state.sessionId;
-        state.fetchStartedAt = Date.now();
+        state.ordersRequestId = action.meta.requestId;
       })
       .addCase(fetchUserOrders.fulfilled, (state, action) => {
+        if (state.ordersRequestId !== action.meta.requestId) return;
         state.ordersRequest = false;
-        if (state.ordersSessionId !== state.sessionId) return;
-        const wsIsNewer =
-          state.lastWsMessageAt !== null &&
-          (state.fetchStartedAt === null ||
-            state.lastWsMessageAt > state.fetchStartedAt);
-
-        if (!wsIsNewer) {
-          state.orders = action.payload;
-        }
+        state.orders = action.payload;
       })
-      .addCase(fetchUserOrders.rejected, (state) => {
+      .addCase(fetchUserOrders.rejected, (state, action) => {
+        if (state.ordersRequestId !== action.meta.requestId) return;
         state.ordersRequest = false;
       });
   },
@@ -189,13 +153,8 @@ export const userSlice = createSlice({
 
 export const selectIsAuthChecked = (state: RootState): boolean =>
   state.user.isAuthChecked;
-
 export const selectUser = (state: RootState): TUser | null => state.user.user;
-
 export const selectOrders = (state: RootState): TOrder[] => state.user.orders;
-
-export const { wsUserMessage, wsUserError, wsUserOpen, wsUserClose } = userSlice.actions;
-export const wsUserConnect = createAction('user/wsConnect');
-export const wsUserDisconnect = createAction('user/wsDisconnect');
-
+export const selectOrdersRequest = (state: RootState): boolean =>
+  state.user.ordersRequest;
 export default userSlice.reducer;

@@ -36,7 +36,20 @@ export const Profile = (): React.JSX.Element => {
     if (formValue.password) updatedUser.password = formValue.password;
 
     if (Object.keys(updatedUser).length) {
-      void dispatch(updateUser(updatedUser));
+      const submittedPassword = formValue.password;
+
+      void dispatch(updateUser(updatedUser))
+        .unwrap()
+        .then(
+          () => {
+            setFormValue((current) =>
+              current.password === submittedPassword
+                ? { ...current, password: '' }
+                : current
+            );
+          },
+          () => undefined
+        );
     }
   };
 
