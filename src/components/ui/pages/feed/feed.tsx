@@ -13,6 +13,8 @@ export const FeedUI = memo(function FeedUI({
   isLoading,
   error,
 }: FeedUIProps): React.JSX.Element {
+  const hasData = orders.length > 0;
+
   return (
     <main className={styles.containerMain}>
       <div className={`${styles.titleBox} mt-10 mb-5`}>
@@ -21,14 +23,26 @@ export const FeedUI = memo(function FeedUI({
       </div>
       <div className={styles.main}>
         <div className={styles.columnOrders}>
-          {error ? (
+          {hasData ? (
+            <>
+              {isLoading && (
+                <p className="text text_type_main-default pb-4">Обновляем ленту…</p>
+              )}
+              {error && (
+                <p className="text text_type_main-default text_color_error pb-4">
+                  Не удалось обновить данные. Показаны последние загруженные заказы.
+                </p>
+              )}
+              <OrdersList orders={orders} />
+            </>
+          ) : error ? (
             <p className="text text_type_main-default text_color_error pt-10">
               Не удалось загрузить данные. Проверьте соединение и попробуйте позже.
             </p>
-          ) : isLoading || !orders.length ? (
+          ) : isLoading ? (
             <Preloader />
           ) : (
-            <OrdersList orders={orders} />
+            <p className="text text_type_main-default pt-10">Заказов пока нет</p>
           )}
         </div>
         <div className={styles.columnInfo}>

@@ -26,14 +26,25 @@ export const feedsSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchFeeds.pending, (state, action) => {
-        state.isLoading = true;
+        state.isLoading = state.orders.length === 0;
         state.error = null;
         state.activeRequestId = action.meta.requestId;
       })
       .addCase(fetchFeeds.fulfilled, (state, action) => {
         if (state.activeRequestId !== action.meta.requestId) return;
         state.isLoading = false;
-        state.orders = action.payload.orders;
+
+        const next = action.payload.orders;
+        const unchanged =
+          state.orders.length === next.length &&
+          state.orders.every(
+            (order, i) =>
+              order.number === next[i].number && order.status === next[i].status
+          );
+        if (!unchanged) {
+          state.orders = next;
+        }
+
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
       })

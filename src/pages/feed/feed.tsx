@@ -1,3 +1,4 @@
+import { FEED_REFRESH_INTERVAL_MS } from '@/constants/app';
 import { FeedUI } from '@ui-pages';
 import { useEffect } from 'react';
 
@@ -11,8 +12,12 @@ export const Feed = (): React.JSX.Element => {
   useEffect(() => {
     void dispatch(fetchFeeds());
 
-    return (): void => {
+    const interval = setInterval(() => {
       void dispatch(fetchFeeds());
+    }, FEED_REFRESH_INTERVAL_MS);
+
+    return (): void => {
+      clearInterval(interval);
     };
   }, [dispatch]);
 

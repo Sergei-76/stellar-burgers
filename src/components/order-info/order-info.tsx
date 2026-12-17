@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { useParams, useLocation, useMatch } from 'react-router-dom';
 
 import { selectFeeds } from '@services/feedsSlice';
-import { selectIngredients } from '@services/ingredientsSlice';
+import { selectIngredients, selectIngredientsError } from '@services/ingredientsSlice';
 import {
   selectOrderDetails,
   selectOrderDetailsError,
@@ -20,6 +20,7 @@ export const OrderInfo = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const currentNumber = Number(number);
   const ingredients: TIngredient[] = useSelector(selectIngredients);
+  const ingredientsError = useSelector(selectIngredientsError);
   const feedOrders = useSelector(selectFeeds).orders;
   const userOrders = useSelector(selectOrders);
   const fetchedOrder = useSelector(selectOrderDetails);
@@ -82,13 +83,23 @@ export const OrderInfo = (): React.JSX.Element => {
   }, [orderData, ingredients]);
 
   if (!orderInfo) {
-    return fetchError ? (
-      <p className={clsx('text text_type_main-medium pt-10')}>
-        Заказ не найден или не удалось загрузить данные
-      </p>
-    ) : (
-      <Preloader />
-    );
+    if (fetchError) {
+      return (
+        <p className={clsx('text text_type_main-medium pt-10')}>
+          Заказ не найден или не удалось загрузить данные
+        </p>
+      );
+    }
+
+    if (ingredientsError) {
+      return (
+        <p className={clsx('text text_type_main-medium pt-10')}>
+          Не удалось загрузить состав заказа. Проверьте соединение и обновите страницу
+        </p>
+      );
+    }
+
+    return <Preloader />;
   }
 
   return <OrderInfoUI orderInfo={orderInfo} showNumber={!isModal} />;

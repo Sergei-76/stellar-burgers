@@ -1,4 +1,5 @@
 import { ProfileOrdersUI } from '@/components/ui/pages';
+import { ORDERS_REFRESH_INTERVAL_MS } from '@/constants/app';
 import { useEffect } from 'react';
 
 import { useDispatch, useSelector } from '@services/store';
@@ -10,7 +11,24 @@ export const ProfileOrders = (): React.JSX.Element => {
   const ordersRequest = useSelector(selectOrdersRequest);
 
   useEffect(() => {
-    void dispatch(fetchUserOrders());
+    let active = true;
+    let timerId: number | undefined;
+
+    const refreshOrders = async (): Promise<void> => {
+      await dispatch(fetchUserOrders());
+      if (active) {
+        timerId = window.setTimeout(() => {
+          void refreshOrders();
+        }, ORDERS_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    void refreshOrders();
+
+    return (): void => {
+      active = false;
+      window.clearTimeout(timerId);
+    };
   }, [dispatch]);
 
   return <ProfileOrdersUI orders={orders} isLoading={ordersRequest} />;

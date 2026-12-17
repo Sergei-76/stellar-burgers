@@ -1,7 +1,9 @@
+import { AUTH_SESSION_EXPIRED } from '@/constants/app';
 import { orderBurgerApi } from '@api';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { clearConstructor } from './burgerConstructorSlice';
+import { fetchFeeds } from './feedsSlice';
 
 import type { RootState } from './store';
 import type { SerializedError } from '@reduxjs/toolkit';
@@ -19,7 +21,13 @@ export const fetchOrderBurger = createAsyncThunk(
     ];
 
     const result = await orderBurgerApi(ingredientIds);
+
+    if ((getState() as RootState).user.user === null) {
+      throw new Error(AUTH_SESSION_EXPIRED);
+    }
+
     dispatch(clearConstructor());
+    void dispatch(fetchFeeds());
     return result;
   }
 );
