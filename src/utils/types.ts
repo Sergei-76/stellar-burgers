@@ -49,5 +49,9 @@ export type TFeedState = {
   total: number;
   totalToday: number;
   isLoading: boolean;
-  error: unknown;
+  error: { message: string } | null;
+};
+
+export type TLocationState = {
+  from?: { pathname: string };
 };

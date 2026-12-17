@@ -1,19 +1,36 @@
-import { Preloader } from '@ui';
+import { FEED_REFRESH_INTERVAL_MS } from '@/constants/app';
 import { FeedUI } from '@ui-pages';
+import { useEffect } from 'react';
 
-import type { TOrder } from '@utils-types';
+import { selectFeeds, fetchFeeds } from '@services/feedsSlice';
+import { useDispatch, useSelector } from '@services/store';
 
 export const Feed = (): React.JSX.Element => {
-  // TODO: Взять переменную из стора
-  const orders: TOrder[] = [];
+  const dispatch = useDispatch();
+  const { orders, error, isLoading } = useSelector(selectFeeds);
+
+  useEffect(() => {
+    void dispatch(fetchFeeds());
+
+    const interval = setInterval(() => {
+      void dispatch(fetchFeeds());
+    }, FEED_REFRESH_INTERVAL_MS);
+
+    return (): void => {
+      clearInterval(interval);
+    };
+  }, [dispatch]);
 
   const handleGetFeeds = (): void => {
-    // TODO: Запросить ленту заказов
+    void dispatch(fetchFeeds());
   };
 
-  if (!orders.length) {
-    return <Preloader />;
-  }
-
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  return (
+    <FeedUI
+      orders={orders}
+      handleGetFeeds={handleGetFeeds}
+      isLoading={isLoading}
+      error={error?.message}
+    />
+  );
 };
