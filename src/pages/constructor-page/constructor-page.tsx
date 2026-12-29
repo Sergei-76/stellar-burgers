@@ -21,17 +21,21 @@ export const ConstructorPage = (): React.JSX.Element => {
 
   if (error) {
     return (
-      <p className="text text_type_main-medium">
+      <p data-testid="ingredients-error" className="text text_type_main-medium">
         Не удалось загрузить ингредиенты{error.message ? `: ${error.message}` : '.'}
       </p>
     );
   }
 
   if (!ingredients.length) {
-    return <p className="text text_type_main-medium">Нет ингредиентов</p>;
+    return (
+      <p data-testid="no-ingredients" className="text text_type_main-medium">
+        Нет ингредиентов
+      </p>
+    );
   }
   return (
-    <main className={styles.containerMain}>
+    <main data-testid="constructor-page" className={styles.containerMain}>
       <h1 className={`${styles.title} text text_type_main-large mt-10 mb-5 pl-5`}>
         Соберите бургер
       </h1>
