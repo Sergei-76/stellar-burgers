@@ -52,7 +52,15 @@ test.describe('конструктор на моковых данных из HAR'
       .getByTestId(`ingredient-card-${MAIN_ID}`)
       .getByRole('button', { name: /добавить/i })
       .click();
-    await expect(page.getByTestId('fillings').locator('li')).toHaveCount(1);
+
+    const fillings = page.getByTestId('fillings');
+    await expect(fillings.getByTestId('no-fillings')).toBeHidden();
+    await expect(fillings.locator('li')).toHaveCount(1);
+    await expect(
+      fillings.locator('li').filter({
+        hasText: 'Биокотлета из марсианской Магнолии',
+      })
+    ).toHaveCount(1);
   });
 
   test('модалка ингредиента открывается и закрывается крестиком', async ({ page }) => {
@@ -65,6 +73,15 @@ test.describe('конструктор на моковых данных из HAR'
     await expect(modal).not.toBeVisible();
   });
 
+  test('модалка ингредиента закрывается кликом по оверлею', async ({ page }) => {
+    await page.getByTestId(`ingredient-card-${BUN_ID}`).click();
+
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(modal).not.toBeVisible();
+  });
+
   test('в модалке данные именно того ингредиента, по которому кликнули', async ({
     page,
   }) => {
@@ -74,7 +91,10 @@ test.describe('конструктор на моковых данных из HAR'
     await expect(modal).toBeVisible();
 
     await expect(modal.getByText('Биокотлета из марсианской Магнолии')).toBeVisible();
-    await expect(modal.getByText('424')).toBeVisible();
+    await expect(modal.getByText('4242', { exact: true })).toBeVisible();
+    await expect(modal.getByText('420', { exact: true })).toBeVisible();
+    await expect(modal.getByText('142', { exact: true })).toBeVisible();
+    await expect(modal.getByText('242', { exact: true })).toBeVisible();
   });
 });
 
@@ -104,6 +124,7 @@ test.describe('создание заказа', () => {
     await modal.getByRole('button', { name: /закрыть/i }).click();
     await expect(modal).not.toBeVisible();
     await expect(page.getByTestId('no-buns-top')).toBeVisible();
+    await expect(page.getByTestId('no-buns-bottom')).toBeVisible();
     await expect(page.getByTestId('no-fillings')).toBeVisible();
   });
 });
